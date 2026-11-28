@@ -238,17 +238,17 @@ const SOURCES = [
   { v: "__other", t: "Link placed somewhere else (type it in)", mediums: ["social", "community", "seeding", "affiliate", "referral"] }
 ];
 
-// needName = true: bắt buộc điền tên, vì thiếu tên thì báo cáo không biết là bài nào
+// Mọi loại nội dung đều bắt buộc điền topic, vì thiếu topic thì báo cáo không biết là bài nào
 // event = true: loại là sự kiện, topic ghi tên sự kiện trước rồi đến chủ đề bài, nên hiện thêm dòng nhắc.
 // g = tiêu đề nhóm trong ô chọn. Các loại cùng nhóm phải đứng liền nhau.
 const TYPES = [
-  { g: "Product", v: "tools", t: "Tool introduction", needName: true, label: "Tool name", ex: "AlphaFold2-RAVE" },
+  { g: "Product", v: "tools", t: "Tool introduction", label: "Tool name", ex: "AlphaFold2-RAVE" },
   { g: "Product", v: "use_cases", t: "Use case", label: "Use case name", ex: "Protein design" },
   { g: "Product", v: "whatsnew", t: "What's new", label: "Topic", ex: "Agent mode" },
   { g: "Product", v: "vbis", t: "VBIS", label: "Topic", ex: "" },
-  { g: "Programs", v: "webinar", t: "Webinar post", needName: true, event: true, label: "Event name + post topic", ex: "AI Agent speaker intro" },
-  { g: "Programs", v: "bootcamp", t: "Bootcamp post", needName: true, event: true, label: "Event name + post topic", ex: "AI4Life registration open" },
-  { g: "Programs", v: "hackathon", t: "Hackathon post", needName: true, event: true, label: "Event name + post topic", ex: "Protein design deadline" },
+  { g: "Programs", v: "webinar", t: "Webinar post", event: true, label: "Event name + post topic", ex: "AI Agent speaker intro" },
+  { g: "Programs", v: "bootcamp", t: "Bootcamp post", event: true, label: "Event name + post topic", ex: "AI4Life registration open" },
+  { g: "Programs", v: "hackathon", t: "Hackathon post", event: true, label: "Event name + post topic", ex: "Protein design deadline" },
   { g: "Community", v: "welcome", t: "Welcome", label: "Topic", ex: "" },
   { g: "Community", v: "feedback", t: "Feedback request", label: "Topic", ex: "" },
   { g: "Other", v: "general", t: "General content", label: "Topic", ex: "" }
@@ -277,7 +277,7 @@ const TEAM_CHANNELS = {
       { v: "nyb_ai", t: "Page NYB AI" },                               // linkedin.com/company/103248934
       { v: "vecura", t: "Page Vecura" },                               // linkedin.com/company/109591202
       { v: "ai4life", t: "Page AI4Life" },                             // linkedin.com/company/135304483
-      { v: "biotech_radar", t: "Page BioTech Radar (news aggregator)" }   // linkedin.com/company/135164451
+      { v: "biotech_radar", t: "Page BioTech Radar" }   // linkedin.com/company/135164451
     ]
   },
   community: {
@@ -424,7 +424,7 @@ function build() {
   } else if (!type) missing.push("Choose a content type.");
 
   // Tên nội dung
-  $("nameLabel").textContent = type ? type.label + (type.needName ? "" : " (empty = na)") : "Topic";
+  $("nameLabel").textContent = type ? type.label : "Topic";
   $("name").placeholder = type && type.ex ? "e.g. " + type.ex : "";
   $("nameHint").hidden = !(type && type.event);
   const rawName = $("name").value;
@@ -443,7 +443,7 @@ function build() {
   // Vị trí đã chọn bằng nút thì không lặp lại trong tên (tránh "bio-bio")
   if (state.pos && (name === state.pos || name.endsWith("_" + state.pos))) name = name.slice(0, -state.pos.length).replace(/_$/, "");
   if (rawName && hasPersonalData(rawName)) { missing.push("Do not put emails or phone numbers in UTMs."); name = ""; }
-  else if (type && type.needName && !name) missing.push(`Enter the ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}.`);
+  else if (type && (!name || name === "na")) missing.push(`Enter the ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}.`);
   if (name.split("_").length > 6) warns.push("The name is longer than 6 words. Shorten it so reports stay readable.");
 
   // Ngày đăng
@@ -452,8 +452,8 @@ function build() {
   if (!day) missing.push("Choose the post date.");
 
   // utm_content = {content_type}-{topic}-{position}-{page/group/kol}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
-  // Ô tên không bắt buộc mà bỏ trống thì ghi "na", để phần thứ 2 luôn là tên.
-  const nameBase = name || (type && !type.needName ? "na" : "");
+  // "na" không phải là topic, nên coi như chưa điền
+  const nameBase = name === "na" ? "" : name;
   // Tên page / group / KOL là một phần riêng, không dính vào tên nội dung
   const ask = CHANNEL_FIELD[medium];
   $("groupWrap").hidden = !ask;
