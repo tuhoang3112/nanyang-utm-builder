@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nanyang UTM Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: form các bước bên trái, khung link ghép trực tiếp dính bên phải; điện thoại xếp 1 cột */
+:root {
+  --bg: #ffffff; --field: #f5f7fa; --surface: #ffffff; --ink: #15201d; --muted: #5a6478; --line: #d6dce8;
+  --accent: #0b6b78; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #fff4e2;
+  --p-source: #1f5fbf; --p-medium: #0b6b5a; --p-campaign: #8a3fb0; --p-content: #b0461d;
+  --font-ui: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+#groupPick:not([hidden]) + #group { margin-top: 8px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
+header a { color: var(--accent); }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 24px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+form.card { padding: 4px 0; }
+fieldset { border: 0; margin: 0; padding: 18px 22px; border-top: 1px solid var(--line); min-width: 0; }
+fieldset:first-child { border-top: 0; }
+fieldset > :not(legend) { clear: both; }
+legend { float: left; width: 100%; padding: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+legend .param { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.row.stack { grid-template-columns: minmax(0, 1fr); }
+.row + .row, .row + .field, .field + .row { margin-top: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label, .label { font-size: 13px; font-weight: 500; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+.hint:empty { display: none; }
+input, select { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; min-width: 0; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+select:disabled { opacity: .7; }
+.code { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.suggest { align-self: flex-start; font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: flex; flex-direction: column; gap: 16px; }
+.out { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.out h2, .history h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; font-weight: 600; }
+.url { font-family: var(--font-mono); font-size: 13px; line-height: 1.7; word-break: break-all; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-height: 64px; color: var(--muted); }
+.url.pending { font-family: var(--font-ui); font-size: 14px; }
+.url .v { font-weight: 500; }
+.k-source { color: var(--p-source); } .k-medium { color: var(--p-medium); } .k-campaign { color: var(--p-campaign); } .k-content { color: var(--p-content); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: inherit; font-weight: 600; font-size: 14px; border-radius: 8px; padding: 10px 16px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.box { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.box h3 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.box ol { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.box b { color: var(--ink); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: top; font-family: var(--font-mono); word-break: break-all; }
+td:first-child { width: 42%; padding-right: 10px; }
+td.empty { color: var(--muted); font-family: var(--font-ui); }
+.warns { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.warns:empty { display: none; }
+.warns li { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.history { padding: 16px 22px; }
+.history h2 { margin-bottom: 10px; }
+.history ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.history li { display: flex; gap: 10px; align-items: flex-start; }
+.history li > div { min-width: 0; flex: 1; }
+.history .lbl { font-size: 13px; font-weight: 500; }
+.history .mini { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); word-break: break-all; }
+.history button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; flex-shrink: 0; }
+.empty-note { color: var(--muted); font-size: 13px; margin: 0; }
+.toast { font-size: 13px; color: var(--accent); min-height: 1.2em; }
+@media (prefers-reduced-motion: no-preference) { .seg button, .btn { transition: background .15s, border-color .15s; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Nanyang UTM Builder</h1>
+    <p>Fill in each section to build a link that follows the <a href="https://claude.ai/artifact/Fgy2LF3huN1Pgy3sy9S71Y" target="_blank" rel="noopener">UTM Standard</a> (Vecura &amp; AI4Life). Type names normally; the tool lowercases them, removes accents and joins words with underscores.</p>
+  </header>
+
+  <div class="grid">
+    <form class="card" id="f" autocomplete="off">
+      <fieldset>
+        <legend>1 · Posting team <span class="param k-campaign">utm_campaign</span></legend>
+        <div class="seg" id="team" role="group" aria-label="Posting team"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2 · Placement <span class="param k-source">utm_source</span><span class="param k-medium">utm_medium</span></legend>
+        <div class="row stack">
+          <div class="field">
+            <label for="src">Posting platform (utm_source)</label>
+            <select id="src"></select>
+          </div>
+          <div class="field" id="partnerWrap" hidden>
+            <label for="partner" id="partnerLabel">Partner name</label>
+            <input id="partner" placeholder="e.g. Bio Hub">
+            <p class="hint code" id="partnerSlug"></p>
+            <p class="hint" id="partnerNote">If you use this channel often, ask for it to be added to the tool so you no longer need to type it.</p>
+          </div>
+          <div class="field">
+            <label for="med">Posting method (utm_medium)</label>
+            <select id="med"></select>
+          </div>
+        </div>
+        <p class="hint" id="srcHint" style="margin-top:8px"></p>
+      </fieldset>
+
+      <fieldset id="fsLanding">
+        <legend>3 · Landing page</legend>
+        <div class="field">
+          <label for="landing">Landing page link (copy the exact URL from the address bar)</label>
+          <input id="landing" type="text" inputmode="url" placeholder="https://vecura.com/en/updates/dnaworks">
+          <p class="hint">Existing UTMs on the link are replaced. Do not use this for internal links between Vecura pages and the app.</p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span><span id="contentNo">4</span> · Content</span> <span class="param k-content">utm_content</span></legend>
+        <p class="hint" style="margin-bottom:14px">Order: <span class="code"><span style="white-space:nowrap">{content_type}-</span><wbr><span style="white-space:nowrap">{topic}-</span><wbr><span style="white-space:nowrap">{position}-</span><wbr><span style="white-space:nowrap">{page/group/kol}-</span><wbr><span style="white-space:nowrap">{post_date}</span></span>.</p>
+        <div class="row">
+          <div class="field">
+            <label for="type">Content type</label>
+            <select id="type"></select>
+            <div id="typeOtherWrap" style="margin-top:12px" hidden>
+              <label for="typeOther">Content type name</label>
+              <input id="typeOther" placeholder="e.g. Event">
+              <p class="hint code" id="typeOtherSlug"></p>
+              <p class="hint">If you use this type often, ask for it to be added to the tool so you no longer need to type it.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="name" id="nameLabel">Topic</label>
+            <input id="name">
+            <button type="button" class="suggest" id="suggest" hidden></button>
+            <p class="hint code" id="nameSlug"></p>
+            <p class="hint" id="nameHint" hidden>Write the event name first, then what the post is about. Spell the event name the same way in every post.</p>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Link position (optional)</span>
+          <div class="seg" id="pos" role="group" aria-label="Link position"></div>
+        </div>
+        <div class="field" id="groupWrap" hidden style="margin-top:14px">
+          <label for="group" id="groupLabel">Group name</label>
+          <select id="groupPick" aria-labelledby="groupLabel" hidden></select>
+          <input id="group" aria-labelledby="groupLabel">
+          <p class="hint code" id="groupSlug"></p>
+          <p class="hint" id="groupHint"></p>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label for="date">Post date</label>
+          <input id="date" type="date">
+          <p class="hint code" id="dateSlug"></p>
+        </div>
+      </fieldset>
+    </form>
+
+    <aside>
+      <section class="card out" aria-live="polite">
+        <h2 id="outTitle">Your link</h2>
+        <div class="url" id="url"></div>
+        <ul class="warns" id="warns"></ul>
+        <div class="actions">
+          <button type="button" class="btn" id="copy">Copy link</button>
+          <button type="button" class="btn ghost" id="copyAd" hidden>Copy ad name</button>
+          <button type="button" class="btn ghost" id="reset">Reset</button>
+        </div>
+        <div class="toast" id="toast" role="status"></div>
+        <div class="box" id="metaBox" hidden>
+          <h3>Paste into Meta Ads</h3>
+          <ol>
+            <li>Set the <b>ad name</b> to exactly: <b class="code" id="adName"></b></li>
+            <li>Paste the text above into <b>URL parameters</b>.</li>
+            <li>Keep <b class="code">{{ad.name}}</b> as it is; Meta fills it in.</li>
+          </ol>
+        </div>
+        <table id="params"></table>
+      </section>
+      <section class="card history">
+        <h2>Recent links on this device</h2>
+        <ol id="hist"></ol>
+        <p class="empty-note" id="histEmpty">No links yet. Click Copy to save one here.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+// ===== DỮ LIỆU LẤY TỪ UTM STANDARD: muốn thêm team, kênh, loại nội dung thì sửa ở đây =====
+const TEAMS = [["teamthu", "Team Thu"], ["teamlong", "Team Long"], ["teamtrang", "Team Trang"]];
+
+// Công ty hiện không chạy ads. Khi nào chạy thì đổi false thành true, các lựa chọn quảng cáo hiện lại.
+const RUN_ADS = false;
+const AD_MEDIUMS = ["paid_social", "cpc"];
+
+// Hình thức đăng (utm_medium) và mô tả hiện trong ô chọn
+const MEDIUMS = {
+  social: "Link on a team or member page / account",
+  community: "Link in the team's own group or Discord",
+  seeding: "Link in someone else's group or page",
+  email: "Link sent by email",
+  paid_social: "Link in a social media ad",
+  cpc: "Link in a Google Search ad",
+  affiliate: "Link posted by a KOC, creator, affiliate or Campus Friends",
+  referral: "Link on a partner's channel or another website"
+};
+
+// Mỗi nền tảng (utm_source) kèm danh sách medium được phép chọn, để không ghép ra cặp sai
+// v: "__partner" (đối tác) và "__other" (nơi khác) nghĩa là lấy source từ chữ gõ tay
+const SOURCES = [
+  { v: "facebook", t: "Link posted on Facebook", mediums: ["social", "community", "seeding", "paid_social", "affiliate"] },
+  { v: "instagram", t: "Link posted on Instagram", mediums: ["social", "seeding", "affiliate"], note: "For ads shown on Instagram, choose platform facebook + paid_social." },
+  { v: "linkedin", t: "Link posted on LinkedIn", mediums: ["social", "community", "seeding", "paid_social", "affiliate"] },
+  { v: "tiktok", t: "Link posted on TikTok", mediums: ["social", "seeding", "paid_social", "affiliate"] },
+  { v: "youtube", t: "Link posted on YouTube", mediums: ["social", "seeding", "paid_social", "affiliate"] },
+  { v: "x", t: "Link posted on X (Twitter)", mediums: ["social", "seeding", "paid_social", "affiliate"] },
+  { v: "discord", t: "Link posted on Discord", mediums: ["community", "seeding", "affiliate"] },
+  { v: "email", t: "Link sent by email", mediums: ["email"] },
+  { v: "google", t: "Link in a Google Search ad", mediums: ["cpc"] },
+  { v: "__partner", t: "Link posted by a partner (type it in)", mediums: ["referral"] },
+  { v: "__other", t: "Link placed somewhere else (type it in)", mediums: ["social", "community", "seeding", "affiliate", "referral"] }
+];
+
+// needName = true: bắt buộc điền tên, vì thiếu tên thì báo cáo không biết là bài nào
+// event = true: loại là sự kiện, topic ghi tên sự kiện trước rồi đến chủ đề bài, nên hiện thêm dòng nhắc.
+// g = tiêu đề nhóm trong ô chọn. Các loại cùng nhóm phải đứng liền nhau.
+const TYPES = [
+  { g: "Product", v: "tools", t: "Tool introduction", needName: true, label: "Tool name", ex: "AlphaFold2-RAVE" },
+  { g: "Product", v: "use_cases", t: "Use case", label: "Use case name", ex: "Protein design" },
+  { g: "Product", v: "whatsnew", t: "What's new", label: "Topic", ex: "Agent mode" },
+  { g: "Product", v: "vbis", t: "VBIS", label: "Topic", ex: "" },
+  { g: "Programs", v: "webinar", t: "Webinar post", needName: true, event: true, label: "Event name + post topic", ex: "AI Agent speaker intro" },
+  { g: "Programs", v: "bootcamp", t: "Bootcamp post", needName: true, event: true, label: "Event name + post topic", ex: "AI4Life registration open" },
+  { g: "Programs", v: "hackathon", t: "Hackathon post", needName: true, event: true, label: "Event name + post topic", ex: "Protein design deadline" },
+  { g: "Community", v: "welcome", t: "Welcome", label: "Topic", ex: "" },
+  { g: "Community", v: "feedback", t: "Feedback request", label: "Topic", ex: "" },
+  { g: "Other", v: "general", t: "General content", label: "Topic", ex: "" }
+];
+
+const POSITIONS = [["", "Caption / body text"], ["bio", "Bio"], ["comment", "Comment"], ["story", "Story"], ["dm", "Direct message (DM)"], ["button", "Button"]];
+// Ô tên page / group / KOL: hỏi gì tùy hình thức đăng.
+// prefix đứng đầu phần đó trong utm_content, để sau này lọc ra được bằng query
+const GROUP_HINT = "Use this when there are several groups and you want to tell them apart. The whole team uses the same name for the same group.";
+const CHANNEL_FIELD = {
+  social:    { prefix: "page",  label: "Page / account name (optional)", ex: "Vecura News", hint: "Use this when there are several pages or accounts and you want to tell them apart. The whole team uses the same name for each page." },
+  community: { prefix: "group", label: "Group / server name (optional)", ex: "AI4Life Community", hint: GROUP_HINT },
+  seeding:   { prefix: "group", label: "Group / page posted in (optional)", ex: "Bio Hub VN", hint: GROUP_HINT },
+  affiliate: { prefix: "kol",   label: "KOL / affiliate name (optional)", ex: "Ananya", hint: "Use this when there are several KOLs or affiliates and you want to tell them apart. The whole team uses the same name for each person." }
+};
+// Kênh của team: chọn từ danh sách để cả team ghi giống nhau. Xếp theo hình thức đăng rồi tới nền tảng.
+// Thêm kênh = thêm một dòng { v: "tên ghi vào UTM", t: "tên kênh hiện trên tool" }, link kênh ghi ở cuối dòng. Nền tảng chưa có danh sách thì tool cho tự gõ.
+const TEAM_CHANNELS = {
+  social: {
+    facebook:  [{ v: "vecura", t: "Fanpage Vecura" }],                 // facebook.com/vecuradotcom
+    instagram: [{ v: "vecura", t: "Instagram Vecura" }],               // instagram.com/vecuradotcom
+    tiktok:    [{ v: "vecura", t: "TikTok Vecura" }],                  // tiktok.com/@vecura.com
+    youtube:   [{ v: "vecura", t: "YouTube Vecura" }],                 // youtube.com/@Vecura-dot-com
+    x:         [{ v: "vecura", t: "X Vecura" }],                       // x.com/vecuradotcom
+    linkedin:  [
+      { v: "nyb_ai", t: "Page NYB AI" },                               // linkedin.com/company/103248934
+      { v: "vecura", t: "Page Vecura" },                               // linkedin.com/company/109591202
+      { v: "ai4life", t: "Page AI4Life" },                             // linkedin.com/company/135304483
+      { v: "biotech_radar", t: "Page BioTech Radar (news aggregator)" }   // linkedin.com/company/135164451
+    ]
+  },
+  community: {
+    discord:   [{ v: "vecura", t: "Vecura Biotech Insiders Community" }] // discord.com/invite/Vjx5Q63u3d
+  }
+};
+const OTHER_CHANNEL = { social: "Member account or another page (type it in)", community: "Another team group or server (type it in)" };
+const OTHER_EXAMPLE = { social: "Thu Nguyen", community: "AI4Life Researchers" };
+// Google Form hay bị viết nhiều kiểu, gom hết về một tên
+const GOOGLE_FORM_ALIASES = ["googleform", "googleforms", "gform", "gforms", "ggform", "ggforms"];
+const OLD_CODES = ["li", "ins", "ttk", "ytb", "fb", "disc", "dis", "mail", "gform"];
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+// ===== TIỆN ÍCH =====
+const $ = id => document.getElementById(id);
+const state = { team: "", pos: "", full: "", adName: "", label: "", dateTouched: false };
+const TKEY = "nanyang_utm_team_v1", HKEY = "nanyang_utm_history_v1";
+// localStorage có thể bị trình duyệt chặn, nên luôn bọc try/catch
+function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+// Chữ gõ tay -> mã UTM: bỏ dấu, đ→d, viết thường, mọi ký tự khác (kể cả "-") thành "_"
+function slug(t) {
+  return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[đĐ]/g, "d").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+// Chặn thông tin cá nhân: có "@" hoặc dãy từ 8 chữ số trở lên (số điện thoại)
+function hasPersonalData(t) { return /@/.test(t) || /\d{8,}/.test(t.replace(/[\s.\-()]/g, "")); }
+// Ngày hôm nay theo giờ trên máy, dạng YYYY-MM-DD
+function today() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+// "2026-11-03" -> "nov03". Cắt chuỗi trực tiếp để không bị lệch múi giờ
+function dateCode(v) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(v);
+  return m ? MONTHS[+m[1] - 1] + m[2] : "";
+}
+function opt(value, text) { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; }
+function findSource(v) { return SOURCES.find(x => x.v === v); }
+// Medium được phép chọn của một nền tảng: bỏ medium quảng cáo khi RUN_ADS = false
+function mediumsOf(src) { return src.mediums.filter(m => RUN_ADS || !AD_MEDIUMS.includes(m)); }
+// Đổi nền tảng thì vẽ lại ô medium: giữ lựa chọn cũ nếu còn hợp lệ, chỉ có 1 giá trị thì tự chọn
+function fillMediums() {
+  const src = findSource($("src").value), med = $("med"), prev = med.value;
+  const list = src ? mediumsOf(src) : [];
+  med.innerHTML = "";
+  med.appendChild(opt("", src ? "Choose a posting method" : "Choose a platform first"));
+  list.forEach(m => med.appendChild(opt(m, `${m} — ${MEDIUMS[m]}`)));
+  med.value = list.length === 1 ? list[0] : list.includes(prev) ? prev : "";
+  med.disabled = !src;
+  $("partner").value = "";
+  $("group").value = "";
+  $("srcHint").textContent = RUN_ADS && src && src.note ? src.note : "";   // ghi chú hiện có chỉ nói về ads
+}
+
+// Đọc link trang đích: trả về null nếu không phải link web hợp lệ
+function parseLanding(raw) {
+  let s = raw.trim();
+  if (!s || /\s/.test(s)) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s;
+  try {
+    const u = new URL(s);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u : null;
+  } catch (e) { return null; }
+}
+
+// Vẽ nhóm nút chọn 1 (team, vị trí)
+function drawSeg(id, items, selected, onPick) {
+  const seg = $(id); seg.innerHTML = "";
+  items.forEach(([v, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+    b.setAttribute("aria-pressed", String(v === selected));
+    b.addEventListener("click", () => onPick(v));
+    seg.appendChild(b);
+  });
+}
+function drawTeam() { drawSeg("team", TEAMS, state.team, v => { state.team = v; store(TKEY, v); drawTeam(); build(); }); }
+function drawPos() { drawSeg("pos", POSITIONS, state.pos, v => { state.pos = v; drawPos(); build(); }); }
+
+// ===== ĐỔ DỮ LIỆU VÀO FORM =====
+(function fill() {
+  $("src").appendChild(opt("", "Choose a posting platform"));
+  const FREE_LABELS = { __partner: "{partner_name}", __other: "{other_place}" };
+  // Mọi ô chọn viết cùng một kiểu: giá trị UTM thật — chú thích
+  // Nền tảng không còn medium nào (google chỉ dùng cho ads) thì ẩn luôn
+  SOURCES.filter(x => mediumsOf(x).length).forEach(x => $("src").appendChild(opt(x.v, `${FREE_LABELS[x.v] || x.v} — ${x.t}`)));
+  $("type").appendChild(opt("", "Choose a content type"));
+  // Gom theo nhóm cho dễ tìm: gặp tên nhóm mới thì mở một <optgroup> mới
+  let box = null;
+  TYPES.forEach(x => {
+    if (!box || box.label !== x.g) { box = document.createElement("optgroup"); box.label = x.g; $("type").appendChild(box); }
+    box.appendChild(opt(x.v, `${x.v} — ${x.t}`));
+  });
+  box.appendChild(opt("__other", "{new_type} — Other (type it in)"));   // nằm cuối nhóm "Other"
+})();
+
+// ===== GHÉP LINK: chạy lại mỗi khi có thay đổi trong form =====
+function build() {
+  const missing = [], warns = [];
+  const rawSource = $("src").value, medium = $("med").value;
+  // Meta Ads = facebook + paid_social: chỉ cần URL parameters, tên ad đi vào utm_content
+  const isMeta = rawSource === "facebook" && medium === "paid_social";
+  // Đối tác và "Khác" dùng chung một ô gõ tay
+  const isPartner = rawSource === "__partner", isFree = isPartner || rawSource === "__other";
+  $("partnerWrap").hidden = !isFree;
+  $("partnerLabel").textContent = isPartner ? "Partner name" : "Where the link is placed";
+  $("partner").placeholder = isPartner ? "e.g. Bio Hub" : "e.g. Google Form";
+  let source = isFree ? slug($("partner").value) : rawSource;
+  if (isFree && GOOGLE_FORM_ALIASES.includes(source.replace(/_/g, ""))) source = "google_form";
+  $("partnerSlug").textContent = isFree && source ? "→ " + source : "";
+  if (isFree) {
+    // So bỏ dấu "_" để "Face book" vẫn nhận ra là "facebook"
+    const known = SOURCES.find(x => !x.v.startsWith("__") && x.v.replace(/_/g, "") === source.replace(/_/g, ""));
+    if (!source) missing.push(isPartner ? "Enter the partner name." : "Enter where the link is placed.");
+    else if (hasPersonalData($("partner").value)) { missing.push("Do not put emails or phone numbers in UTMs."); source = ""; }
+    else if (OLD_CODES.includes(source)) { missing.push(`“${source}” is an old short code. Use the full platform name.`); source = ""; }
+    else if (known) {
+      missing.push(mediumsOf(known).length
+        ? `“${known.v}” is already in the platform list. Select it under “Posting platform”.`
+        : `“${known.v}” is only for ads, which the company is not running.`);
+      source = "";
+    }
+  }
+  if (!state.team) missing.push("Choose the posting team.");
+  if (!rawSource) missing.push("Choose the posting platform (utm_source).");
+  if (!medium) missing.push("Choose the posting method (utm_medium).");
+
+  const typeSel = $("type");
+  let type = TYPES.find(x => x.v === typeSel.value);
+  const isOther = typeSel.value === "__other";
+  $("typeOtherWrap").hidden = !isOther;
+  if (isOther) {
+    const raw = $("typeOther").value, v = slug(raw);
+    // So sánh bỏ dấu "_" và chữ "s" cuối, để "Use case" vẫn nhận ra là "use_cases"
+    const norm = x => x.replace(/_/g, "").replace(/s$/, "");
+    const known = TYPES.find(x => norm(x.v) === norm(v));
+    if (!v) missing.push("Type the content type name.");
+    else if (hasPersonalData(raw)) missing.push("Do not put emails or phone numbers in UTMs.");
+    else if (known) missing.push(`“${v}” is already in the list. Choose “${known.t}”.`);
+    else type = { v, label: "Topic" };
+    $("typeOtherSlug").textContent = type ? "→ " + type.v : "";
+  } else if (!type) missing.push("Choose a content type.");
+
+  // Tên nội dung
+  $("nameLabel").textContent = type ? type.label + (type.needName ? "" : " (empty = na)") : "Topic";
+  $("name").placeholder = type && type.ex ? "e.g. " + type.ex : "";
+  $("nameHint").hidden = !(type && type.event);
+  const rawName = $("name").value;
+  let name = slug(rawName);
+  if (type) {
+    // Người dùng gõ lặp loại nội dung ("tools gnina") thì bỏ phần lặp
+    const aliases = [type.v, type.v.replace(/s$/, "")];
+    for (const a of aliases) {
+      if (name === a) { name = ""; break; }
+      if (name.startsWith(a + "_")) { name = name.slice(a.length + 1); break; }
+    }
+  }
+  // Người dùng gõ cả ngày vào ô tên ("gnina nov13") thì bỏ ngày
+  const noDate = name.replace(/(^|_)(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)_?\d{2}$/, "");
+  if (noDate !== name) { name = noDate; warns.push("Removed the date from the name. The date comes from “Post date”."); }
+  // Vị trí đã chọn bằng nút thì không lặp lại trong tên (tránh "bio-bio")
+  if (state.pos && (name === state.pos || name.endsWith("_" + state.pos))) name = name.slice(0, -state.pos.length).replace(/_$/, "");
+  if (rawName && hasPersonalData(rawName)) { missing.push("Do not put emails or phone numbers in UTMs."); name = ""; }
+  else if (type && type.needName && !name) missing.push(`Enter the ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}.`);
+  if (name.split("_").length > 6) warns.push("The name is longer than 6 words. Shorten it so reports stay readable.");
+
+  // Ngày đăng
+  const day = dateCode($("date").value);
+  $("dateSlug").textContent = day ? "→ " + day : "";
+  if (!day) missing.push("Choose the post date.");
+
+  // utm_content = {content_type}-{topic}-{position}-{page/group/kol}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
+  // Ô tên không bắt buộc mà bỏ trống thì ghi "na", để phần thứ 2 luôn là tên.
+  const nameBase = name || (type && !type.needName ? "na" : "");
+  // Tên page / group / KOL là một phần riêng, không dính vào tên nội dung
+  const ask = CHANNEL_FIELD[medium];
+  $("groupWrap").hidden = !ask;
+  let channel = "";
+  const pick = $("groupPick");
+  const list = (TEAM_CHANNELS[medium] || {})[$("src").value] || [];
+  // Chỉ vẽ lại danh sách khi đổi hình thức đăng / nền tảng, để không mất lựa chọn đang chọn
+  const listKey = list.length ? `${medium}/${$("src").value}` : "";
+  if (pick.dataset.key !== listKey) {
+    pick.innerHTML = "";
+    if (listKey) {
+      pick.appendChild(opt("", "Do not specify"));
+      list.forEach(c => pick.appendChild(opt(c.v, `${ask.prefix}_${c.v} — ${c.t}`)));
+      pick.appendChild(opt("__other", `{other_name} — ${OTHER_CHANNEL[medium]}`));
+    }
+    pick.dataset.key = listKey;
+  }
+  pick.hidden = !listKey;
+  const typing = !listKey || pick.value === "__other";   // kênh seeding, KOL, hoặc chọn "Khác"
+  $("group").hidden = !typing;
+  if (ask) {
+    $("groupLabel").textContent = ask.label;
+    $("group").placeholder = "e.g. " + (listKey ? OTHER_EXAMPLE[medium] : ask.ex);
+    $("groupHint").textContent = !listKey ? ask.hint
+      : typing ? "If you use this channel often, ask for it to be added to the tool so you no longer need to type it."
+      : "Choose the channel you are posting on.";
+    if (!typing) channel = pick.value;
+    else {
+      // Người dùng gõ lặp tiền tố ("Group ABC", "KOL Ananya") thì bỏ phần lặp
+      channel = slug($("group").value).replace(/^(group|page|kol|koc)(_|$)/, "");
+      if (hasPersonalData($("group").value)) { missing.push("Do not put emails or phone numbers in UTMs."); channel = ""; }
+      // Gõ lại kênh đã có trong danh sách ("Vecura.com") thì bắt chọn, tránh thành 2 tên
+      const compact = channel.replace(/_/g, "");
+      const sameAs = c => { const k = c.v.replace(/_/g, ""); return [k, k + "com", k + "dotcom", k + "net", slug(c.t).replace(/_/g, "")].includes(compact); };
+      if (list.some(sameAs)) { missing.push("This channel is already in the list. Select it above."); channel = ""; }
+      if (channel.split("_").length > 6) warns.push("The page / group / KOL name is long. Abbreviate it, and have the whole team use one spelling.");
+    }
+  }
+  const channelPart = channel ? `${ask.prefix}_${channel}` : "";
+  $("groupSlug").textContent = channelPart ? "→ " + channelPart : "";
+  const body = type && nameBase ? [type.v, nameBase, state.pos, channelPart].filter(Boolean).join("-") : "";
+  const content = body && day ? `${body}-${day}` : "";
+  $("nameSlug").textContent = body ? "→ " + (content || body) : "";
+
+  // Trang đích (Meta Ads không cần vì chỉ dán URL parameters)
+  $("fsLanding").hidden = isMeta;
+  $("contentNo").textContent = isMeta ? "3" : "4";
+  const rawLanding = $("landing").value.trim();
+  const u = isMeta ? null : parseLanding(rawLanding);
+  if (!isMeta) {
+    if (!rawLanding) missing.push("Enter the landing page link.");
+    else if (!u) missing.push("The landing page link is not a valid URL.");
+    else if (/(^|\.)zoom\.(us|com)$/i.test(u.hostname)) {
+      const tracking = source && medium ? `${source}_${medium}` : "{source}_{medium}";
+      missing.push(`UTMs on Zoom links do not reach our analytics tools. Create a Tracking Source in Zoom named ${tracking}.`);
+    } else if (/(^|[?&])utm_/i.test(u.search)) warns.push("This link already has UTMs. The tool replaces them with new ones.");
+  }
+
+  // Gợi ý tên tool từ phần cuối của link, bấm mới điền
+  const last = u ? u.pathname.split("/").filter(Boolean).pop() || "" : "";
+  const idea = slug(last);
+  const showIdea = !!type && type.v === "tools" && !rawName && !!idea && !["en", "vi", "updates", "tools"].includes(idea);
+  $("suggest").hidden = !showIdea;
+  $("suggest").textContent = showIdea ? `Use from link: ${idea}` : "";
+  $("suggest").dataset.value = idea;
+
+  // 4 tham số, đúng thứ tự trong rule
+  const pairs = [
+    ["utm_source", source, "source"], ["utm_medium", medium, "medium"],
+    ["utm_campaign", state.team, "campaign"], ["utm_content", isMeta && content ? "{{ad.name}}" : content, "content"]
+  ];
+  const complete = missing.length === 0;
+  const box = $("url"); box.innerHTML = ""; box.classList.toggle("pending", !complete);
+  state.full = ""; state.adName = "";
+
+  if (complete) {
+    let head = "", keep = [], hash = "";
+    if (!isMeta) {
+      head = u.origin + u.pathname; hash = u.hash;
+      // Giữ nguyên các tham số khác của link, chỉ bỏ utm cũ
+      keep = u.search.slice(1).split("&").filter(p => p && !/^utm_/i.test(p));
+    }
+    // Chỗ nối đầu tiên là "?" với link, còn URL parameters của Meta thì không có
+    let sep = isMeta ? "" : "?";
+    const add = (text, cls) => {
+      const el = cls ? Object.assign(document.createElement("span"), { className: "v k-" + cls }) : null;
+      if (el) { el.textContent = text; box.appendChild(el); } else box.appendChild(document.createTextNode(text));
+      state.full += text;
+    };
+    add(head);
+    keep.forEach(p => { add(sep + p); sep = "&"; });
+    pairs.forEach(([k, v, cls]) => { add(sep + k + "="); add(v, cls); sep = "&"; });
+    add(hash);
+    state.adName = isMeta ? content : "";
+    state.label = `${source} / ${medium} · ${content}`;
+  } else {
+    box.textContent = `${missing.length} ${missing.length === 1 ? "item" : "items"} left to fix or fill in. The link appears once everything is done.`;
+  }
+
+  // Phần hiển thị bên phải
+  $("outTitle").textContent = isMeta ? "URL parameters for Meta Ads" : "Your link";
+  $("copy").textContent = isMeta ? "Copy URL parameters" : "Copy link";
+  $("copy").disabled = !complete;
+  $("copyAd").hidden = !isMeta;
+  $("copyAd").disabled = !complete;
+  $("metaBox").hidden = !(isMeta && complete);
+  $("adName").textContent = state.adName;
+
+  const tb = $("params"); tb.innerHTML = "";
+  pairs.forEach(([k, v, cls]) => {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"); a.textContent = k; a.className = "k-" + cls;
+    const b = document.createElement("td"); b.textContent = v || "—"; if (!v) b.className = "empty";
+    tr.append(a, b); tb.appendChild(tr);
+  });
+
+  const w = $("warns"); w.innerHTML = "";
+  [...new Set(missing.concat(warns))].forEach(x => { const li = document.createElement("li"); li.textContent = x; w.appendChild(li); });
+}
+
+// ===== LỊCH SỬ TRÊN MÁY (chỉ trình duyệt này) =====
+function loadHist() { try { return JSON.parse(load(HKEY) || "[]"); } catch (e) { return []; } }
+function saveCurrent() {
+  const item = { url: state.full, label: state.label, adName: state.adName };
+  const h = loadHist().filter(x => x.url !== item.url || x.adName !== item.adName);
+  h.unshift(item);
+  store(HKEY, JSON.stringify(h.slice(0, 12)));
+  renderHist();
+}
+function renderHist() {
+  const h = loadHist(), ol = $("hist"); ol.innerHTML = "";
+  $("histEmpty").hidden = h.length > 0;
+  h.forEach(item => {
+    const li = document.createElement("li");
+    const d = document.createElement("div");
+    const l = document.createElement("div"); l.className = "lbl"; l.textContent = item.label;
+    const m = document.createElement("div"); m.className = "mini"; m.textContent = item.url;
+    d.append(l, m);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", () => copyText(item.url, "Copied."));
+    li.append(d, b); ol.appendChild(li);
+  });
+}
+
+function toast(msg) { $("toast").textContent = msg; clearTimeout(toast.timer); toast.timer = setTimeout(() => $("toast").textContent = "", 4000); }
+function copyText(text, okMsg) {
+  // Nếu trình duyệt chặn copy tự động, hiện hộp để người dùng tự copy
+  const fallback = () => window.prompt("Your browser blocked auto-copy. Press Ctrl/Cmd + C:", text);
+  try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback); } catch (e) { fallback(); }
+}
+
+// ===== NÚT BẤM VÀ SỰ KIỆN =====
+$("copy").addEventListener("click", () => { if (state.full) { copyText(state.full, "Copied."); saveCurrent(); } });
+$("copyAd").addEventListener("click", () => { if (state.adName) { copyText(state.adName, "Ad name copied."); saveCurrent(); } });
+$("suggest").addEventListener("click", () => { $("name").value = $("suggest").dataset.value; build(); });
+$("date").addEventListener("input", () => state.dateTouched = true);
+// Để tab mở qua ngày: nếu chưa tự chọn ngày thì cập nhật lại thành hôm nay
+window.addEventListener("focus", () => { if (!state.dateTouched) { $("date").value = today(); build(); } });
+
+// Làm lại: xóa form, giữ team, ngày về hôm nay
+function reset() {
+  ["src", "partner", "landing", "type", "typeOther", "name", "group"].forEach(id => $(id).value = "");
+  fillMediums();
+  $("date").value = today();
+  state.pos = ""; state.dateTouched = false;
+  drawPos(); build();
+}
+$("reset").addEventListener("click", reset);
+// Gắn trước build() để ô medium đổi xong rồi mới ghép link
+// Đổi hình thức đăng thì xóa tên đã gõ, tránh tên KOL dính sang group
+$("med").addEventListener("change", () => { $("group").value = ""; $("groupPick").dataset.key = ""; });
+$("src").addEventListener("change", fillMediums);
+["src", "med", "partner", "landing", "type", "typeOther", "name", "date", "groupPick", "group"].forEach(id => {
+  $(id).addEventListener("input", build); $(id).addEventListener("change", build);
+});
+$("f").addEventListener("submit", e => e.preventDefault());
+
+const savedTeam = load(TKEY);
+if (TEAMS.some(t => t[0] === savedTeam)) state.team = savedTeam;
+drawTeam(); reset(); renderHist();
+</script>
+</body>
+</html>
