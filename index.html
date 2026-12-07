@@ -240,7 +240,7 @@ const SOURCES = [
 
 // Mọi loại nội dung đều bắt buộc điền topic, vì thiếu topic thì báo cáo không biết là bài nào
 // event = true: loại là sự kiện, topic ghi tên sự kiện trước rồi đến chủ đề bài, nên hiện thêm dòng nhắc.
-// def = topic tự điền khi chọn loại này (vẫn sửa được).
+// optional = loại này không bắt buộc topic (tên loại đã nói rõ nội dung).
 // g = tiêu đề nhóm trong ô chọn. Các loại cùng nhóm phải đứng liền nhau.
 const TYPES = [
   { g: "Product", v: "tools", t: "Tool introduction", label: "Tool name", ex: "AlphaFold2-RAVE" },
@@ -253,7 +253,7 @@ const TYPES = [
   { g: "Community", v: "welcome", t: "Welcome", label: "Topic", ex: "" },
   { g: "Community", v: "feedback", t: "Feedback request", label: "Topic", ex: "" },
   { g: "Other", v: "general", t: "General content", label: "Topic", ex: "" },
-  { g: "Other", v: "platform", t: "", label: "Topic", ex: "", def: "Vecura for Startups" }
+  { g: "Other", v: "platform", t: "Vecura for Startups", label: "Topic (optional)", ex: "", optional: true }
 ];
 
 const POSITIONS = [["", "Caption / body text"], ["bio", "Bio"], ["comment", "Comment"], ["story", "Story"], ["dm", "Direct message (DM)"], ["button", "Button"]];
@@ -373,7 +373,7 @@ function drawPos() { drawSeg("pos", POSITIONS, state.pos, v => { state.pos = v; 
   let box = null;
   TYPES.forEach(x => {
     if (!box || box.label !== x.g) { box = document.createElement("optgroup"); box.label = x.g; $("type").appendChild(box); }
-    box.appendChild(opt(x.v, x.t ? `${x.v} — ${x.t}` : x.v));   // t trống thì chỉ hiện tên loại
+    box.appendChild(opt(x.v, `${x.v} — ${x.t}`));
   });
   box.appendChild(opt("__other", "{new_type} — Other (type it in)"));   // nằm cuối nhóm "Other"
 })();
@@ -445,7 +445,7 @@ function build() {
   // Vị trí đã chọn bằng nút thì không lặp lại trong tên (tránh "bio-bio")
   if (state.pos && (name === state.pos || name.endsWith("_" + state.pos))) name = name.slice(0, -state.pos.length).replace(/_$/, "");
   if (rawName && hasPersonalData(rawName)) { missing.push("Do not put emails or phone numbers in UTMs."); name = ""; }
-  else if (type && (!name || name === "na")) missing.push(`Enter the ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}.`);
+  else if (type && !type.optional && (!name || name === "na")) missing.push(`Enter the ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}.`);
   if (name.split("_").length > 6) warns.push("The name is longer than 6 words. Shorten it so reports stay readable.");
 
   // Ngày đăng
@@ -496,7 +496,7 @@ function build() {
   }
   const channelPart = channel ? `${ask.prefix}_${channel}` : "";
   $("groupSlug").textContent = channelPart ? "→ " + channelPart : "";
-  const body = type && nameBase ? [type.v, nameBase, state.pos, channelPart].filter(Boolean).join("-") : "";
+  const body = type && (nameBase || type.optional) ? [type.v, nameBase, state.pos, channelPart].filter(Boolean).join("-") : "";
   const content = body && day ? `${body}-${day}` : "";
   $("nameSlug").textContent = body ? "→ " + (content || body) : "";
 
@@ -628,14 +628,6 @@ $("reset").addEventListener("click", reset);
 // Đổi hình thức đăng thì xóa tên đã gõ, tránh tên KOL dính sang group
 $("med").addEventListener("change", () => { $("group").value = ""; $("groupPick").dataset.key = ""; });
 $("src").addEventListener("change", fillMediums);
-// Chọn loại có def thì tự điền topic. Chỉ ghi đè khi ô topic đang trống hoặc còn là giá trị tự điền trước đó (không đè chữ người dùng đã gõ).
-let lastDef = "";
-$("type").addEventListener("change", () => {
-  const t = TYPES.find(x => x.v === $("type").value), box = $("name");
-  const def = t && t.def ? t.def : "";
-  if (!box.value || box.value === lastDef) box.value = def;
-  lastDef = def;
-});
 ["src", "med", "partner", "landing", "type", "typeOther", "name", "date", "groupPick", "group"].forEach(id => {
   $(id).addEventListener("input", build); $(id).addEventListener("change", build);
 });
