@@ -252,7 +252,7 @@ const TYPES = [
   { g: "Community", v: "welcome", t: "Welcome", label: "Topic", ex: "" },
   { g: "Community", v: "feedback", t: "Feedback request", label: "Topic", ex: "" },
   { g: "Other", v: "general", t: "General content", label: "Topic", ex: "" },
-  { g: "Other", v: "platform_vecura_for_startups", t: "Platform Vecura for Startups", label: "Topic", ex: "" }
+  { g: "Other", v: "platform_vecura_for_startups", t: "", label: "Topic", ex: "" }
 ];
 
 const POSITIONS = [["", "Caption / body text"], ["bio", "Bio"], ["comment", "Comment"], ["story", "Story"], ["dm", "Direct message (DM)"], ["button", "Button"]];
@@ -372,7 +372,7 @@ function drawPos() { drawSeg("pos", POSITIONS, state.pos, v => { state.pos = v; 
   let box = null;
   TYPES.forEach(x => {
     if (!box || box.label !== x.g) { box = document.createElement("optgroup"); box.label = x.g; $("type").appendChild(box); }
-    box.appendChild(opt(x.v, `${x.v} — ${x.t}`));
+    box.appendChild(opt(x.v, x.t ? `${x.v} — ${x.t}` : x.v));   // t trống thì chỉ hiện tên loại
   });
   box.appendChild(opt("__other", "{new_type} — Other (type it in)"));   // nằm cuối nhóm "Other"
 })();
