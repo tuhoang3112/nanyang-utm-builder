@@ -240,6 +240,7 @@ const SOURCES = [
 
 // Mọi loại nội dung đều bắt buộc điền topic, vì thiếu topic thì báo cáo không biết là bài nào
 // event = true: loại là sự kiện, topic ghi tên sự kiện trước rồi đến chủ đề bài, nên hiện thêm dòng nhắc.
+// def = topic tự điền khi chọn loại này (vẫn sửa được).
 // g = tiêu đề nhóm trong ô chọn. Các loại cùng nhóm phải đứng liền nhau.
 const TYPES = [
   { g: "Product", v: "tools", t: "Tool introduction", label: "Tool name", ex: "AlphaFold2-RAVE" },
@@ -252,7 +253,7 @@ const TYPES = [
   { g: "Community", v: "welcome", t: "Welcome", label: "Topic", ex: "" },
   { g: "Community", v: "feedback", t: "Feedback request", label: "Topic", ex: "" },
   { g: "Other", v: "general", t: "General content", label: "Topic", ex: "" },
-  { g: "Other", v: "platform_vecura_for_startups", t: "", label: "Topic", ex: "" }
+  { g: "Other", v: "platform", t: "", label: "Topic", ex: "", def: "Vecura for Startups" }
 ];
 
 const POSITIONS = [["", "Caption / body text"], ["bio", "Bio"], ["comment", "Comment"], ["story", "Story"], ["dm", "Direct message (DM)"], ["button", "Button"]];
@@ -627,6 +628,14 @@ $("reset").addEventListener("click", reset);
 // Đổi hình thức đăng thì xóa tên đã gõ, tránh tên KOL dính sang group
 $("med").addEventListener("change", () => { $("group").value = ""; $("groupPick").dataset.key = ""; });
 $("src").addEventListener("change", fillMediums);
+// Chọn loại có def thì tự điền topic. Chỉ ghi đè khi ô topic đang trống hoặc còn là giá trị tự điền trước đó (không đè chữ người dùng đã gõ).
+let lastDef = "";
+$("type").addEventListener("change", () => {
+  const t = TYPES.find(x => x.v === $("type").value), box = $("name");
+  const def = t && t.def ? t.def : "";
+  if (!box.value || box.value === lastDef) box.value = def;
+  lastDef = def;
+});
 ["src", "med", "partner", "landing", "type", "typeOther", "name", "date", "groupPick", "group"].forEach(id => {
   $(id).addEventListener("input", build); $(id).addEventListener("change", build);
 });
