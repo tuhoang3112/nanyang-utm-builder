@@ -168,6 +168,7 @@ td.empty { color: var(--muted); font-family: var(--font-ui); }
           <label for="date">Post date (optional)</label>
           <input id="date" type="date">
           <p class="hint code" id="dateSlug"></p>
+          <button type="button" id="dateClear" hidden style="margin-top:6px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer">Clear date</button>
         </div>
       </fieldset>
     </form>
@@ -446,6 +447,7 @@ function build() {
   // Ngày đăng
   const day = dateCode($("date").value);
   $("dateSlug").textContent = day ? "→ " + day : "";
+  $("dateClear").hidden = !$("date").value;
 
   // utm_content = {content_type}-{topic}-{position}-{page/group/kol/partner}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
   // "na" không phải là topic, nên coi như chưa điền
@@ -604,6 +606,7 @@ function copyText(text, okMsg) {
 // ===== NÚT BẤM VÀ SỰ KIỆN =====
 $("copy").addEventListener("click", () => { if (state.full) { copyText(state.full, "Copied."); saveCurrent(); } });
 $("copyAd").addEventListener("click", () => { if (state.adName) { copyText(state.adName, "Ad name copied."); saveCurrent(); } });
+$("dateClear").addEventListener("click", () => { $("date").value = ""; build(); });
 $("suggest").addEventListener("click", () => { $("name").value = $("suggest").dataset.value; build(); });
 
 // Làm lại: xóa form, giữ team, ngày để trống
