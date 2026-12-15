@@ -295,7 +295,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 
 // ===== TIỆN ÍCH =====
 const $ = id => document.getElementById(id);
-const state = { team: "", pos: "", full: "", adName: "", label: "", dateTouched: false };
+const state = { team: "", pos: "", full: "", adName: "", label: "" };
 const TKEY = "nanyang_utm_team_v1", HKEY = "nanyang_utm_history_v1";
 // localStorage có thể bị trình duyệt chặn, nên luôn bọc try/catch
 function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
@@ -309,11 +309,6 @@ function slug(t) {
 }
 // Chặn thông tin cá nhân: có "@" hoặc dãy từ 8 chữ số trở lên (số điện thoại)
 function hasPersonalData(t) { return /@/.test(t) || /\d{8,}/.test(t.replace(/[\s.\-()]/g, "")); }
-// Ngày hôm nay theo giờ trên máy, dạng YYYY-MM-DD
-function today() {
-  const d = new Date(), p = n => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 // "2026-11-03" -> "nov03". Cắt chuỗi trực tiếp để không bị lệch múi giờ
 function dateCode(v) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(v);
@@ -610,16 +605,13 @@ function copyText(text, okMsg) {
 $("copy").addEventListener("click", () => { if (state.full) { copyText(state.full, "Copied."); saveCurrent(); } });
 $("copyAd").addEventListener("click", () => { if (state.adName) { copyText(state.adName, "Ad name copied."); saveCurrent(); } });
 $("suggest").addEventListener("click", () => { $("name").value = $("suggest").dataset.value; build(); });
-$("date").addEventListener("input", () => state.dateTouched = true);
-// Để tab mở qua ngày: nếu chưa tự chọn ngày thì cập nhật lại thành hôm nay
-window.addEventListener("focus", () => { if (!state.dateTouched) { $("date").value = today(); build(); } });
 
-// Làm lại: xóa form, giữ team, ngày về hôm nay
+// Làm lại: xóa form, giữ team, ngày để trống
 function reset() {
   ["src", "partner", "landing", "type", "typeOther", "name", "group"].forEach(id => $(id).value = "");
   fillMediums();
-  $("date").value = today();
-  state.pos = ""; state.dateTouched = false;
+  $("date").value = "";
+  state.pos = "";
   drawPos(); build();
 }
 $("reset").addEventListener("click", reset);
