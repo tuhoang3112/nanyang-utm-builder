@@ -165,7 +165,7 @@ td.empty { color: var(--muted); font-family: var(--font-ui); }
           <p class="hint" id="groupHint"></p>
         </div>
         <div class="field" style="margin-top:14px">
-          <label for="date">Post date</label>
+          <label for="date">Post date (optional)</label>
           <input id="date" type="date">
           <p class="hint code" id="dateSlug"></p>
         </div>
@@ -451,7 +451,6 @@ function build() {
   // Ngày đăng
   const day = dateCode($("date").value);
   $("dateSlug").textContent = day ? "→ " + day : "";
-  if (!day) missing.push("Choose the post date.");
 
   // utm_content = {content_type}-{topic}-{position}-{page/group/kol}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
   // "na" không phải là topic, nên coi như chưa điền
@@ -497,7 +496,7 @@ function build() {
   const channelPart = channel ? `${ask.prefix}_${channel}` : "";
   $("groupSlug").textContent = channelPart ? "→ " + channelPart : "";
   const body = type && (nameBase || type.optional) ? [type.v, nameBase, state.pos, channelPart].filter(Boolean).join("-") : "";
-  const content = body && day ? `${body}-${day}` : "";
+  const content = body ? (day ? `${body}-${day}` : body) : "";
   $("nameSlug").textContent = body ? "→ " + (content || body) : "";
 
   // Trang đích (Meta Ads không cần vì chỉ dán URL parameters)
