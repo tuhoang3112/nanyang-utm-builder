@@ -133,7 +133,7 @@ td.empty { color: var(--muted); font-family: var(--font-ui); }
 
       <fieldset>
         <legend><span><span id="contentNo">4</span> · Content</span> <span class="param k-content">utm_content</span></legend>
-        <p class="hint" style="margin-bottom:14px">Order: <span class="code"><span style="white-space:nowrap">{content_type}-</span><wbr><span style="white-space:nowrap">{topic}-</span><wbr><span style="white-space:nowrap">{position}-</span><wbr><span style="white-space:nowrap">{page/group/kol}-</span><wbr><span style="white-space:nowrap">{post_date}</span></span>.</p>
+        <p class="hint" style="margin-bottom:14px">Order: <span class="code"><span style="white-space:nowrap">{content_type}-</span><wbr><span style="white-space:nowrap">{topic}-</span><wbr><span style="white-space:nowrap">{position}-</span><wbr><span style="white-space:nowrap">{page/group/kol/partner}-</span><wbr><span style="white-space:nowrap">{post_date}</span></span>.</p>
         <div class="row">
           <div class="field">
             <label for="type">Content type</label>
@@ -256,7 +256,7 @@ const TYPES = [
 ];
 
 const POSITIONS = [["", "Caption / body text"], ["bio", "Bio"], ["comment", "Comment"], ["story", "Story"], ["dm", "Direct message (DM)"], ["button", "Button"]];
-// Ô tên page / group / KOL: hỏi gì tùy hình thức đăng.
+// Ô tên page / group / KOL / partner: hỏi gì tùy hình thức đăng.
 // prefix đứng đầu phần đó trong utm_content, để sau này lọc ra được bằng query
 const GROUP_HINT = "Use this when there are several groups and you want to tell them apart. The whole team uses the same name for the same group.";
 const CHANNEL_FIELD = {
@@ -452,7 +452,7 @@ function build() {
   const day = dateCode($("date").value);
   $("dateSlug").textContent = day ? "→ " + day : "";
 
-  // utm_content = {content_type}-{topic}-{position}-{page/group/kol}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
+  // utm_content = {content_type}-{topic}-{position}-{page/group/kol/partner}-{post_date}. Dấu "-" ngăn các phần, dấu "_" nối chữ trong một phần.
   // "na" không phải là topic, nên coi như chưa điền
   const nameBase = name === "na" ? "" : name;
   // Tên page / group / KOL là một phần riêng, không dính vào tên nội dung
