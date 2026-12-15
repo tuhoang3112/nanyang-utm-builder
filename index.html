@@ -223,7 +223,7 @@ const MEDIUMS = {
 };
 
 // Mỗi nền tảng (utm_source) kèm danh sách medium được phép chọn, để không ghép ra cặp sai
-// v: "__partner" (đối tác) và "__other" (nơi khác) nghĩa là lấy source từ chữ gõ tay
+// v: "__other" (nơi khác) nghĩa là lấy source từ chữ gõ tay
 const SOURCES = [
   { v: "facebook", t: "Link posted on Facebook", mediums: ["social", "community", "seeding", "paid_social", "affiliate"] },
   { v: "instagram", t: "Link posted on Instagram", mediums: ["social", "seeding", "affiliate"], note: "For ads shown on Instagram, choose platform facebook + paid_social." },
@@ -234,7 +234,6 @@ const SOURCES = [
   { v: "discord", t: "Link posted on Discord", mediums: ["community", "seeding", "affiliate"] },
   { v: "email", t: "Link sent by email", mediums: ["email"] },
   { v: "google", t: "Link in a Google Search ad", mediums: ["cpc"] },
-  { v: "__partner", t: "Link posted by a partner (type it in)", mediums: ["referral"] },
   { v: "__other", t: "Link placed somewhere else (type it in)", mediums: ["social", "community", "seeding", "affiliate", "referral"] }
 ];
 
@@ -264,7 +263,8 @@ const CHANNEL_FIELD = {
   social:    { prefix: "page",  label: "Page / account name (optional)", ex: "Vecura News", hint: "Use this when there are several pages or accounts and you want to tell them apart. The whole team uses the same name for each page." },
   community: { prefix: "group", label: "Group / server name (optional)", ex: "AI4Life Community", hint: GROUP_HINT },
   seeding:   { prefix: "group", label: "Group / page posted in (optional)", ex: "Bio Hub VN", hint: GROUP_HINT },
-  affiliate: { prefix: "kol",   label: "KOL / affiliate name (optional)", ex: "Ananya", hint: "Use this when there are several KOLs or affiliates and you want to tell them apart. The whole team uses the same name for each person." }
+  affiliate: { prefix: "kol",   label: "KOL / affiliate name (optional)", ex: "Ananya", hint: "Use this when there are several KOLs or affiliates and you want to tell them apart. The whole team uses the same name for each person." },
+  referral:  { prefix: "partner", label: "Partner name (optional)", ex: "Bio Hub", hint: "Use this when a partner posts the link and you want to tell partners apart. The whole team uses the same name for each partner." }
 };
 // Kênh của team: chọn từ danh sách để cả team ghi giống nhau. Xếp theo hình thức đăng rồi tới nền tảng.
 // Thêm kênh = thêm một dòng { v: "tên ghi vào UTM", t: "tên kênh hiện trên tool" }, link kênh ghi ở cuối dòng. Nền tảng chưa có danh sách thì tool cho tự gõ.
@@ -364,7 +364,7 @@ function drawPos() { drawSeg("pos", POSITIONS, state.pos, v => { state.pos = v; 
 // ===== ĐỔ DỮ LIỆU VÀO FORM =====
 (function fill() {
   $("src").appendChild(opt("", "Choose a posting platform"));
-  const FREE_LABELS = { __partner: "{partner_name}", __other: "{other_place}" };
+  const FREE_LABELS = { __other: "{other_place}" };
   // Mọi ô chọn viết cùng một kiểu: giá trị UTM thật — chú thích
   // Nền tảng không còn medium nào (google chỉ dùng cho ads) thì ẩn luôn
   SOURCES.filter(x => mediumsOf(x).length).forEach(x => $("src").appendChild(opt(x.v, `${FREE_LABELS[x.v] || x.v} — ${x.t}`)));
@@ -384,18 +384,18 @@ function build() {
   const rawSource = $("src").value, medium = $("med").value;
   // Meta Ads = facebook + paid_social: chỉ cần URL parameters, tên ad đi vào utm_content
   const isMeta = rawSource === "facebook" && medium === "paid_social";
-  // Đối tác và "Khác" dùng chung một ô gõ tay
-  const isPartner = rawSource === "__partner", isFree = isPartner || rawSource === "__other";
+  // "Khác" lấy source từ ô gõ tay
+  const isFree = rawSource === "__other";
   $("partnerWrap").hidden = !isFree;
-  $("partnerLabel").textContent = isPartner ? "Partner name" : "Where the link is placed";
-  $("partner").placeholder = isPartner ? "e.g. Bio Hub" : "e.g. Google Form";
+  $("partnerLabel").textContent = "Where the link is placed";
+  $("partner").placeholder = "e.g. Google Form";
   let source = isFree ? slug($("partner").value) : rawSource;
   if (isFree && GOOGLE_FORM_ALIASES.includes(source.replace(/_/g, ""))) source = "google_form";
   $("partnerSlug").textContent = isFree && source ? "→ " + source : "";
   if (isFree) {
     // So bỏ dấu "_" để "Face book" vẫn nhận ra là "facebook"
     const known = SOURCES.find(x => !x.v.startsWith("__") && x.v.replace(/_/g, "") === source.replace(/_/g, ""));
-    if (!source) missing.push(isPartner ? "Enter the partner name." : "Enter where the link is placed.");
+    if (!source) missing.push("Enter where the link is placed.");
     else if (hasPersonalData($("partner").value)) { missing.push("Do not put emails or phone numbers in UTMs."); source = ""; }
     else if (OLD_CODES.includes(source)) { missing.push(`“${source}” is an old short code. Use the full platform name.`); source = ""; }
     else if (known) {
@@ -484,13 +484,13 @@ function build() {
     if (!typing) channel = pick.value;
     else {
       // Người dùng gõ lặp tiền tố ("Group ABC", "KOL Ananya") thì bỏ phần lặp
-      channel = slug($("group").value).replace(/^(group|page|kol|koc)(_|$)/, "");
+      channel = slug($("group").value).replace(/^(group|page|kol|koc|partner)(_|$)/, "");
       if (hasPersonalData($("group").value)) { missing.push("Do not put emails or phone numbers in UTMs."); channel = ""; }
       // Gõ lại kênh đã có trong danh sách ("Vecura.com") thì bắt chọn, tránh thành 2 tên
       const compact = channel.replace(/_/g, "");
       const sameAs = c => { const k = c.v.replace(/_/g, ""); return [k, k + "com", k + "dotcom", k + "net", slug(c.t).replace(/_/g, "")].includes(compact); };
       if (list.some(sameAs)) { missing.push("This channel is already in the list. Select it above."); channel = ""; }
-      if (channel.split("_").length > 6) warns.push("The page / group / KOL name is long. Abbreviate it, and have the whole team use one spelling.");
+      if (channel.split("_").length > 6) warns.push("The page / group / KOL / partner name is long. Abbreviate it, and have the whole team use one spelling.");
     }
   }
   const channelPart = channel ? `${ask.prefix}_${channel}` : "";
